@@ -1,0 +1,52 @@
+(()=>{try{
+const S=['market-qx.info','qxbroker.com','quotex-partner.com','remoxtrading.com','remoxpartner.com'];
+if(!S.includes(location.hostname.replace(/^www\./,'')))return alert('Unsupported website');
+const K='__REMOX5';
+if(window[K]){window[K].stop();delete window[K];alert('EDITOR OFF');return}
+const C='#121418,#1c1e2e,#293040,#303440,#33343a,#343a4c,#171923,#252b3b,#2b2f40,#eaeef6,#ffffff,#f5f5f5,#dce0e6,#e5e7eb,#aeb2bc,#747987,#c94236,#c94234,#11a155,#0ca85c,#3699fe,#268fe8,#2196f3,#1597d4,#00b894,#00a878,#e74c3c,#ff5252,#f39c12,#ffc107,#9b59b6,#34495e,#0E1118,#141823,#1A202F,#129E5A,#198A60,#CB3C42,#E95C50,#D7D9DA,#F4F5FA,#ECEDF2,#1935A0,#2547C7,#1E3DB3,#2F4EC3'.split(',');
+let current=null,bar=null,active=true,swallow=false;
+const listeners=[];
+const add=(t,n,f)=>{t.addEventListener(n,f,true);listeners.push([t,n,f])};
+const finish=(restore)=>{
+if(!current)return;
+const x=current;
+if(restore){x.el.innerHTML=x.html;x.el.style.color=x.color;x.el.style.backgroundColor=x.bg}
+if(x.attr===null)x.el.removeAttribute('contenteditable');else x.el.setAttribute('contenteditable',x.attr);
+x.el.style.outline=x.outline;current=null;
+};
+const closeBar=()=>{bar?.remove();bar=null};
+const stop=()=>{active=false;finish(false);closeBar();listeners.forEach(x=>x[0].removeEventListener(x[1],x[2],true))};
+const make=(name,color,fn)=>{
+const b=document.createElement('button');b.type='button';b.textContent=name;
+b.style.cssText=`background:${color};color:white;border:0;border-radius:7px;padding:11px 15px;font:bold 14px Arial;cursor:pointer`;
+b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();fn()},true);return b;
+};
+const editor=el=>{
+if(current)return;
+current={el,html:el.innerHTML,color:el.style.color,bg:el.style.backgroundColor,attr:el.getAttribute('contenteditable'),outline:el.style.outline};
+el.setAttribute('contenteditable','true');el.style.outline='2px dashed #268fe8';closeBar();
+bar=document.createElement('div');bar.id='remox-editor-toolbar';
+bar.style.cssText='position:fixed!important;z-index:2147483647!important;top:10px!important;left:50%!important;transform:translateX(-50%)!important;width:calc(100% - 24px)!important;max-width:520px!important;max-height:75vh!important;overflow:auto!important;box-sizing:border-box!important;background:#141823!important;color:white!important;border:2px solid #3699fe!important;border-radius:13px!important;padding:13px!important;display:flex!important;flex-wrap:wrap!important;gap:9px!important;align-items:center!important;font:14px Arial!important;box-shadow:0 5px 30px #0009!important';
+const input=(value,title,fn)=>{let i=document.createElement('input');i.type='color';i.value=value;i.title=title;i.style.cssText='width:45px;height:38px';i.addEventListener('input',()=>fn(i.value));return i};
+const tc=input('#ffffff','Text color',c=>el.style.setProperty('color',c,'important'));
+const bc=input('#141823','Background color',c=>el.style.setProperty('background-color',c,'important'));
+const pal=document.createElement('div');pal.style.cssText='display:grid;grid-template-columns:repeat(8,24px);gap:5px;padding:7px;background:#293040;border-radius:8px';
+C.forEach(c=>{let b=document.createElement('button');b.type='button';b.title=c;b.style.cssText=`width:24px;height:24px;padding:0;border:1px solid #888;border-radius:4px;background:${c}`;b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();tc.value=c;el.style.setProperty('color',c,'important')});pal.append(b)});
+bar.append('TEXT',tc,'BG',bc,pal,make('SAVE','#0ca85c',()=>{finish(false);closeBar()}),make('CANCEL','#747987',()=>{finish(false);closeBar()}),make('CLOSE','#34495e',()=>{finish(true);closeBar()}));
+let drag=false,dx=0,dy=0;bar.style.cursor='move';
+bar.addEventListener('pointerdown',e=>{if(e.target.closest('button,input'))return;drag=true;const r=bar.getBoundingClientRect();dx=e.clientX-r.left;dy=e.clientY-r.top;bar.style.left=r.left+'px';bar.style.top=r.top+'px';bar.style.transform='none';bar.setPointerCapture(e.pointerId)});
+bar.addEventListener('pointermove',e=>{if(!drag)return;bar.style.left=Math.max(0,Math.min(innerWidth-bar.offsetWidth,e.clientX-dx))+'px';bar.style.top=Math.max(0,Math.min(innerHeight-bar.offsetHeight,e.clientY-dy))+'px'});
+bar.addEventListener('pointerup',()=>drag=false);bar.addEventListener('pointercancel',()=>drag=false);
+document.documentElement.appendChild(bar);
+};
+const down=e=>{
+if(!active||bar?.contains(e.target)||current)return;
+if(!(e.target instanceof Element))return;
+if(e.target.closest('input,textarea,select,button,a,svg,canvas,iframe,[contenteditable=true]'))return;
+const el=e.target.closest('h1,h2,h3,h4,h5,h6,p,span,div,li,label,strong,b,small,td,th');
+if(!el||!el.textContent.trim()||el.children.length>4)return;editor(el);swallow=true;
+};
+const click=e=>{if(!active||bar?.contains(e.target))return;if(swallow){swallow=false;e.preventDefault();e.stopPropagation();e.stopImmediatePropagation()}};
+add(window,'pointerdown',down);add(window,'click',click);window[K]={stop};
+alert('REMOX EDITOR V5 ON - Click text to edit');
+}catch(e){alert('REMOX ERROR: '+e.message)}})();
